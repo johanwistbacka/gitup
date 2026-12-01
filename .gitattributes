@@ -16,3 +16,7 @@
 /tests export-ignore
 /tests/** export-ignore
 /todo.md export-ignore
+
+/AGENTS.md export-ignore
+/_project export-ignore
+/_project/** export-ignore

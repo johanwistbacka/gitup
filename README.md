@@ -1,5 +1,5 @@
 # GitUp
-> **Version:** 2026.11.19.01
+> **Version:** 2026.12.01.01
 
 Hanterar automatiska uppdateringar för GitHub-hostade plugins och teman.
 
@@ -165,6 +165,15 @@ Loggen hittar du i `wp-content/debug.log`.
 - Överväg att begränsa GitHub-anrop till explicita uppdateringsflöden och andra mindre prestandaförbättringar i admin.
 
 ## Changelog
+
+### 2026.12.01.01
+
+- Säkerhetsfix: GitUps GitHub API-anrop använder en gemensam kontroll som endast tillåter HTTPS till exakt `api.github.com`, utan userinfo, alternativ port eller tvetydiga URL-tecken. Redirects är avstängda och TLS-certifikat verifieras uttryckligen. Detta gäller release- och tagglistor, installationsförhandsvisning, repots synlighet och båda tokenkontrollerna.
+- Paketnedladdningens befintliga skydd är oförändrade: autentisering skickas endast för ett exakt GitUp-ägt codeload-paket, redirects tillåts inte och svaret måste klara ZIP-kontrollen.
+- Regressionstester täcker felaktiga mottagare, redirect- och transportfel, säkerhetsargument och normala flöden för flera godtyckliga privata syntetiska repos. Ingen tokenläcka har observerats i de isolerade proven; inga riktiga tokens används.
+- Isolerade syntetiska installations-, uppdaterings- och återställningsprov har passerat på WordPress 6.8 och 7.1.2 med PHP 8.4.28 i WASM. Proven använder simulerade GitHub-svar och verifierar inte riktiga GitHub-konton, driftmiljöer eller andra PHP-versioner.
+- Inga databasmigreringar eller ändrade behörigheter. Ingen WCAG 2.2 AA-releasegranskning ingår.
+- Ta en aktuell säkerhetskopia före installation. Återställ vid behov GitUps pluginfiler från `2026.11.19.01` utan att avinstallera; inställningarna ska bevaras. Den tidigare versionen återinför bristen i API-anropens mottagar- och redirectskydd och bör därför endast användas som tillfällig återställning.
 
 ### 2026.11.19.01
 

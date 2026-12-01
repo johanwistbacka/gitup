@@ -166,11 +166,10 @@ if (!function_exists('gitup_detect_repo_component_type')) {
             $contents_url .= '?ref=' . rawurlencode($tag);
         }
 
-        $response = wp_remote_get($contents_url, [
+        $response = gitup_github_api_get($contents_url, [
             'gitup_request' => true,
             'headers'     => gitup_github_headers(),
             'timeout'     => 15,
-            'redirection' => 3,
         ]);
 
         if (is_wp_error($response)) {
@@ -317,11 +316,10 @@ if (!function_exists('gitup_install_from_url_fetch_file')) {
             $url .= '?ref=' . rawurlencode($tag);
         }
 
-        $response = wp_remote_get($url, [
+        $response = gitup_github_api_get($url, [
             'gitup_request' => true,
             'headers'     => gitup_github_headers(),
             'timeout'     => 15,
-            'redirection' => 3,
         ]);
 
         if (is_wp_error($response)) {

@@ -242,6 +242,40 @@ function check_admin_referer($action) {
     return true;
 }
 
+function check_ajax_referer($action) {
+    $GLOBALS['gitup_test_checked_nonces'][] = $action;
+    return true;
+}
+
+function add_settings_error($setting, $code, $message, $type = 'error') {
+    $GLOBALS['gitup_test_settings_errors'][] = compact('setting', 'code', 'message', 'type');
+}
+
+function wp_get_referer() {
+    return false;
+}
+
+class GitupTestJsonResponse extends RuntimeException {
+    public $success;
+    public $data;
+    public $status;
+
+    public function __construct($success, $data, $status) {
+        parent::__construct('JSON response');
+        $this->success = $success;
+        $this->data = $data;
+        $this->status = $status;
+    }
+}
+
+function wp_send_json_success($data = null, $status = null) {
+    throw new GitupTestJsonResponse(true, $data, $status);
+}
+
+function wp_send_json_error($data = null, $status = null) {
+    throw new GitupTestJsonResponse(false, $data, $status);
+}
+
 function __($text, $domain = null) {
     return $text;
 }
@@ -459,6 +493,7 @@ function gitup_test_reset_state(): void {
     $GLOBALS['gitup_test_http_calls'] = [];
     $GLOBALS['gitup_test_component_reads'] = [];
     $GLOBALS['gitup_test_checked_nonces'] = [];
+    $GLOBALS['gitup_test_settings_errors'] = [];
     $GLOBALS['gitup_test_throw_on_redirect'] = false;
     $GLOBALS['gitup_test_theme_root'] = sys_get_temp_dir() . '/gitup-test-themes';
     $GLOBALS['gitup_test_theme_roots'] = [];

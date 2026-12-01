@@ -382,11 +382,10 @@ if (!function_exists('gitup_repo_visibility')) {
       'User-Agent' => 'WordPress Plugin',
       'Accept'     => 'application/vnd.github+json',
     ];
-    $resp = wp_remote_get($api_url, [
+    $resp = gitup_github_api_get($api_url, [
       'gitup_request' => true,
       'headers'     => $headers,
       'timeout'     => 10,
-      'redirection' => 2,
     ]);
     if (!is_wp_error($resp)) {
       $code = (int) wp_remote_retrieve_response_code($resp);
@@ -414,11 +413,10 @@ if (!function_exists('gitup_repo_visibility')) {
     $token = get_option('gitup_github_token', '');
     if (!empty($token)) {
       $headers['Authorization'] = 'Bearer ' . $token;
-      $resp2 = wp_remote_get($api_url, [
+      $resp2 = gitup_github_api_get($api_url, [
         'gitup_request' => true,
         'headers'     => $headers,
         'timeout'     => 10,
-        'redirection' => 2,
       ]);
       if (!is_wp_error($resp2)) {
         $code2 = (int) wp_remote_retrieve_response_code($resp2);
@@ -1182,7 +1180,7 @@ add_action('admin_post_test_github_token', function () {
     ]
   ];
   $args['gitup_request'] = true;
-  $response = wp_remote_get('https://api.github.com/user', $args);
+  $response = gitup_github_api_get('https://api.github.com/user', $args);
 
   if (is_wp_error($response)) {
     add_settings_error('gitup_github_token', 'github_token_test', __('Connection error: ', 'gitup') . $response->get_error_message(), 'error');
@@ -1233,7 +1231,7 @@ add_action('wp_ajax_gitup_test_github_token', function(){
     ]
   ];
   $args['gitup_request'] = true;
-  $response = wp_remote_get('https://api.github.com/user', $args);
+  $response = gitup_github_api_get('https://api.github.com/user', $args);
   if (is_wp_error($response)) {
     wp_send_json_error(['message' => __('Connection error: ', 'gitup') . $response->get_error_message()], 500);
   }
