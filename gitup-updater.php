@@ -741,6 +741,12 @@ if (!class_exists('GitUpUpdater')) {
             'new_version' => $latest_release,
             'package'     => $zip_url,
           ];
+					if ( plugin_basename( __DIR__ . '/index.php' ) === $plugin_path ) {
+						$transient->response[ $plugin_path ]->icons = array(
+							'svg' => plugin_dir_url( __FILE__ ) . 'assets/images/icon.svg',
+							'1x'  => plugin_dir_url( __FILE__ ) . 'assets/images/icon.png',
+						);
+					}
         }
       }
       return $transient;

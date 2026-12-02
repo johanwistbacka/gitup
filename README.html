@@ -8,7 +8,7 @@
 <h1 id="gitup">GitUp</h1>
 
 <blockquote>
-<p><strong>Version:</strong> 2026.12.01.01
+<p><strong>Version:</strong> 2026.12.02.01
 Hanterar automatiska uppdateringar för GitHub-hostade plugins och teman.</p>
 </blockquote>
 
@@ -201,6 +201,15 @@ Hanterar automatiska uppdateringar för GitHub-hostade plugins och teman.</p>
 </ul>
 
 <h2 id="changelog">Changelog</h2>
+
+<h3 id="release-2026-12-02">2026.12.02.01</h3>
+<ul>
+<li>GitUps egen rad i WordPress uppdateringslista visar nu den befintliga GitUp-loggan via Core-metadata, med lokal SVG och PNG-fallback. Det fungerar även i en omdöpt installationsmapp, exempelvis <code>rg-git-updater</code>. Andra tilläggs ikoner och den gemensamma Update Plugins-knappen påverkas inte.</li>
+<li>En redan installerad äldre GitUp skapar fortfarande sin gamla uppdateringsrad. Efter installation av denna version lämnas loggan när nästa uppdateringskontroll skapar eller uppdaterar GitUps uppdateringspost i cachen; själva uppdateringen till denna version kan därför fortfarande visas med standardikonen.</li>
+<li>Inga ändringar av autentisering, GitHub API-anrop, installation eller databasschema. Version- och paketval är oförändrade, och säkerhetsrättningen från <code>2026.12.01.01</code> är bevarad.</li>
+<li>Core-rendering är verifierad i isolerade syntetiska prov på WordPress 6.8 och 7.1.2 med PHP 8.4.28 WASM, i vanlig och omdöpt katalog. Webbläsar-/pixelvisning, faktisk bildhämtning och verklig målmiljö är inte verifierade av dessa prov. Ingen WCAG 2.2 AA-releasegranskning ingår.</li>
+<li>Ta en aktuell säkerhetskopia före installation. Återställ vid behov pluginfilerna från <code>2026.12.01.01</code> utan att avinstallera; inställningarna ska bevaras. Den versionen behåller API-skydden men saknar ikonkopplingen i uppdateringslistan.</li>
+</ul>
 
 <h3 id="security-release-2026-12-01">2026.12.01.01</h3>
 <ul>

@@ -1,5 +1,5 @@
 # GitUp
-> **Version:** 2026.12.01.01
+> **Version:** 2026.12.02.01
 
 Hanterar automatiska uppdateringar för GitHub-hostade plugins och teman.
 
@@ -165,6 +165,14 @@ Loggen hittar du i `wp-content/debug.log`.
 - Överväg att begränsa GitHub-anrop till explicita uppdateringsflöden och andra mindre prestandaförbättringar i admin.
 
 ## Changelog
+
+### 2026.12.02.01
+
+- GitUps egen rad i WordPress uppdateringslista visar nu den befintliga GitUp-loggan via Core-metadata, med lokal SVG och PNG-fallback. Det fungerar även i en omdöpt installationsmapp, exempelvis `rg-git-updater`. Andra tilläggs ikoner och den gemensamma Update Plugins-knappen påverkas inte.
+- En redan installerad äldre GitUp skapar fortfarande sin gamla uppdateringsrad. Efter installation av denna version lämnas loggan när nästa uppdateringskontroll skapar eller uppdaterar GitUps uppdateringspost i cachen; själva uppdateringen till denna version kan därför fortfarande visas med standardikonen.
+- Inga ändringar av autentisering, GitHub API-anrop, installation eller databasschema. Version- och paketval är oförändrade, och säkerhetsrättningen från `2026.12.01.01` är bevarad.
+- Core-rendering är verifierad i isolerade syntetiska prov på WordPress 6.8 och 7.1.2 med PHP 8.4.28 WASM, i vanlig och omdöpt katalog. Webbläsar-/pixelvisning, faktisk bildhämtning och verklig målmiljö är inte verifierade av dessa prov. Ingen WCAG 2.2 AA-releasegranskning ingår.
+- Ta en aktuell säkerhetskopia före installation. Återställ vid behov pluginfilerna från `2026.12.01.01` utan att avinstallera; inställningarna ska bevaras. Den versionen behåller API-skydden men saknar ikonkopplingen i uppdateringslistan.
 
 ### 2026.12.01.01
 

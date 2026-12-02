@@ -203,6 +203,10 @@ function plugin_dir_url($file) {
     return 'https://example.test/wp-content/plugins/gitup/';
 }
 
+function plugin_basename($file) {
+    return basename(dirname($file)) . '/' . basename($file);
+}
+
 function settings_errors() {
 }
 
