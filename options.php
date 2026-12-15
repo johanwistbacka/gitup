@@ -129,6 +129,10 @@ if (!function_exists('gitup_prepare_plugin_release_install')) {
       return new WP_Error('gitup_plugin_layout_unsupported', __('Root-level single-file plugins cannot be updated safely by GitUp.', 'gitup'));
     }
 
+		$error = gitup_target_error( 'plugin', $plugin, true );
+		if ( $error ) {
+			return $error;
+		}
     $plugin_info = $plugins[$plugin];
     $repo_url = function_exists('gitup_get_plugin_repo_url') ? gitup_get_plugin_repo_url($plugin_info) : '';
     if ($repo_url === '') {
@@ -152,6 +156,10 @@ if (!function_exists('gitup_prepare_plugin_release_install')) {
 
 if (!function_exists('gitup_prepare_theme_release_install')) {
   function gitup_prepare_theme_release_install($theme_stylesheet, $tag) {
+		$error = gitup_target_error( 'theme', $theme_stylesheet, true );
+		if ( $error ) {
+			return $error;
+		}
     $themes = wp_get_themes();
     if (empty($themes[$theme_stylesheet])) {
       return new WP_Error('gitup_theme_not_found', __('Theme not found.', 'gitup'));
@@ -181,6 +189,8 @@ if (!function_exists('gitup_prepare_theme_release_install')) {
 if (!function_exists('gitup_build_plugin_package_options_filter')) {
   function gitup_build_plugin_package_options_filter($plugin) {
     return function ($options) use ($plugin) {
+			$options['hook_extra']['gitup_package'] = true;
+
       $options['hook_extra']['plugin'] = $plugin;
       if (defined('WP_PLUGIN_DIR')) {
         $expected_dir = function_exists('gitup_get_plugin_directory') ? gitup_get_plugin_directory($plugin) : '';
@@ -201,13 +211,15 @@ if (!function_exists('gitup_build_plugin_package_options_filter')) {
 if (!function_exists('gitup_build_theme_package_options_filter')) {
   function gitup_build_theme_package_options_filter($theme_stylesheet) {
     return function ($options) use ($theme_stylesheet) {
+			$options['hook_extra']['gitup_package'] = true;
+
       $options['hook_extra']['theme'] = $theme_stylesheet;
       $options['destination'] = get_theme_root($theme_stylesheet);
       unset($options['destination_name']);
       $options['clear_destination'] = true;
       $options['abort_if_destination_exists'] = false;
       if (function_exists('gitup_log')) {
-        gitup_log('manual theme install package_options: ' . json_encode($options));
+        gitup_log('manual theme install: destination policy applied');
       }
       return $options;
     };
@@ -485,12 +497,15 @@ if (!function_exists("get_github_plugins")) {
       require_once ABSPATH . "wp-admin/includes/plugin.php";
     }
 
+		if ( gitup_is_local_environment() ) {
+			return array();
+		}
     $all_plugins = get_plugins();
     $github_plugins = [];
 
     foreach ($all_plugins as $plugin_path => $plugin_info) {
       $update_uri = function_exists('gitup_get_plugin_repo_url') ? gitup_get_plugin_repo_url($plugin_info) : '';
-      if ($update_uri !== '') {
+			if ( $update_uri !== '' && ! gitup_target_error( 'plugin', $plugin_path, true ) ) {
         $github_plugins[] = [
           'name' => $plugin_info['Name'],
           'version' => $plugin_info['Version'],
@@ -517,11 +532,14 @@ if (!function_exists('get_github_themes')) {
   function get_github_themes($force_refresh = false)
   {
     // Hämta alla installerade teman (inkl. inaktiva)
+		if ( gitup_is_local_environment() ) {
+			return array();
+		}
     $themes = wp_get_themes();
     $github_themes = [];
     foreach ($themes as $stylesheet => $theme) {
       $update_uri = function_exists('gitup_get_theme_repo_url') ? gitup_get_theme_repo_url($theme) : '';
-      if (!$update_uri) {
+			if ( ! $update_uri || gitup_target_error( 'theme', $stylesheet, true ) ) {
         continue;
       }
       // Debug-loggning av theme-namn och update_uri

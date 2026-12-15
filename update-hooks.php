@@ -8,6 +8,9 @@
 
 // Add "View details of version ..." link on plugins.php
 add_filter('plugin_row_meta', function($links, $file, $plugin_data) {
+	if ( gitup_is_local_environment() ) {
+		return $links;
+	}
   $repo_url = function_exists('gitup_get_plugin_repo_url') ? gitup_get_plugin_repo_url($plugin_data) : '';
   if ($repo_url !== '') {
     $slug = dirname($file);
@@ -29,6 +32,9 @@ add_filter('plugin_row_meta', function($links, $file, $plugin_data) {
 
 // Add "View details of version ..." link on themes.php for GitHub themes
 add_filter('theme_row_meta', function($links, $theme_slug, $theme) {
+	if ( gitup_is_local_environment() ) {
+		return $links;
+	}
   $repo_url = function_exists('gitup_get_theme_repo_url') ? gitup_get_theme_repo_url($theme) : '';
   if ($repo_url !== '') {
     // Check if update is available

@@ -10,6 +10,10 @@ if (!defined('WP_PLUGIN_DIR')) {
     define('WP_PLUGIN_DIR', sys_get_temp_dir() . '/gitup-wp-plugins');
 }
 
+if (!defined('WP_CONTENT_DIR')) {
+    define('WP_CONTENT_DIR', sys_get_temp_dir() . '/gitup-wp-content');
+}
+
 if (!defined('HOUR_IN_SECONDS')) {
     define('HOUR_IN_SECONDS', 3600);
 }
@@ -23,7 +27,7 @@ if (!defined('DAY_IN_SECONDS')) {
 }
 
 if (!defined('WP_DEBUG')) {
-    define('WP_DEBUG', false);
+    define('WP_DEBUG', true);
 }
 
 $GLOBALS['gitup_test_hooks'] = [];
@@ -91,6 +95,10 @@ function do_action($hook_name, ...$args) {
             $entry['callback'](...array_slice($args, 0, $accepted_args));
         }
     }
+}
+
+function wp_get_environment_type() {
+    return $GLOBALS['gitup_test_environment'] ?? 'production';
 }
 
 function get_option($key, $default = false) {
@@ -488,6 +496,7 @@ class GitupTestTheme
 }
 
 function gitup_test_reset_state(): void {
+    $GLOBALS['gitup_test_environment'] = 'production';
     $_GET = [];
     $_POST = [];
     $GLOBALS['gitup_test_options'] = [];

@@ -43,6 +43,9 @@ if (!function_exists('gitup_get_tracked_repos')) {
      */
     function gitup_get_tracked_repos() {
         $tracked = [];
+		if ( gitup_is_local_environment() ) {
+			return $tracked;
+		}
 
         $plugins = function_exists('get_plugins') ? get_plugins() : [];
         foreach ((array) $plugins as $plugin_file => $info) {
@@ -51,6 +54,9 @@ if (!function_exists('gitup_get_tracked_repos')) {
                 : '';
             if ($repo === '') {
                 continue;
+			}
+			if ( gitup_target_error( 'plugin', $plugin_file, true ) ) {
+				continue;
             }
             $tracked[] = [
                 'type'    => 'plugin',
@@ -73,6 +79,9 @@ if (!function_exists('gitup_get_tracked_repos')) {
             $name    = is_object($theme) && method_exists($theme, 'get') ? (string) $theme->get('Name') : '';
             $version = is_object($theme) && method_exists($theme, 'get') ? (string) $theme->get('Version') : '';
             $author  = is_object($theme) && method_exists($theme, 'get') ? (string) $theme->get('Author') : '';
+			if ( gitup_target_error( 'theme', $stylesheet, true ) ) {
+				continue;
+			}
             $tracked[] = [
                 'type'    => 'theme',
                 'github'  => $repo,

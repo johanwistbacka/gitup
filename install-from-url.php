@@ -408,6 +408,10 @@ if (!function_exists('gitup_prepare_plugin_install_from_url')) {
             );
         }
 
+		$error = gitup_target_error( 'plugin', $slug . '/' . $slug . '.php', true );
+		if ( $error ) {
+			return $error;
+		}
         return [
             'repo_url'     => $normalized,
             'tag'          => $tag,
@@ -460,6 +464,10 @@ if (!function_exists('gitup_prepare_theme_install_from_url')) {
             );
         }
 
+		$error = gitup_target_error( 'theme', $stylesheet, true );
+		if ( $error ) {
+			return $error;
+		}
         return [
             'repo_url'           => $normalized,
             'tag'                => $tag,

@@ -24,7 +24,7 @@ final class GitupPluginUpgradeHooksTest extends GitupTestCase
             trailingslashit($source),
             dirname($source),
             new stdClass(),
-            ['plugin' => 'gitup/gitup.php']
+            ['gitup_package' => true, 'plugin' => 'gitup/gitup.php']
         );
 
         $this->assertSame(trailingslashit($source), $result);
@@ -41,7 +41,7 @@ final class GitupPluginUpgradeHooksTest extends GitupTestCase
             trailingslashit($source),
             dirname($source),
             new stdClass(),
-            ['plugin' => 'gitup/gitup.php']
+            ['gitup_package' => true, 'plugin' => 'gitup/gitup.php']
         );
 
         $this->assertSame($nested, $result);
@@ -58,7 +58,7 @@ final class GitupPluginUpgradeHooksTest extends GitupTestCase
             trailingslashit($source),
             dirname($source),
             new stdClass(),
-            ['plugin' => 'gitup/gitup.php']
+            ['gitup_package' => true, 'plugin' => 'gitup/gitup.php']
         );
 
         $this->assertSame($fallbackDir, $result);

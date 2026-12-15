@@ -21,7 +21,13 @@
  *  - Respekteras av både UI och uppdateringsmotorn. Om inställningen är AV används
  *    endast `/releases/latest`. Om PÅ används `/releases` och högsta version bland
  *    hämtade icke-drafts plockas (kan vara prerelease).
+ *
+ * @package GitUp
  */
+
+// Load the shared metadata and target policy before registering the updater.
+require_once __DIR__ . '/update-policy.php';
+
 if (!function_exists('gitup_log')) {
   /**
    * En liten wrapper för att logga till debug.log när WP_DEBUG är på.
@@ -699,6 +705,10 @@ if (!class_exists('GitUpUpdater')) {
       if (!is_object($transient)) {
         $transient = new stdClass();
       }
+			$transient = gitup_filter_update_cache( $transient, 'plugin' );
+			if ( gitup_is_local_environment() ) {
+				return $transient;
+			}
       if (!isset($transient->checked)) {
         return $transient;
       }
@@ -709,6 +719,9 @@ if (!class_exists('GitUpUpdater')) {
 
       $plugins = get_plugins();
       foreach ($plugins as $plugin_path => $plugin_info) {
+				if ( gitup_has_foreign_update( $transient, 'plugin', $plugin_path ) ) {
+					continue;
+				}
         if (gitup_get_plugin_directory($plugin_path) === '') {
           gitup_log('plugin check: skipped unsupported root-level or malformed plugin basename');
           continue;
@@ -717,6 +730,9 @@ if (!class_exists('GitUpUpdater')) {
         if ($repo_url === '') {
           gitup_log('plugin check: skipped (no UpdateURI) ' . $plugin_path);
           continue; // Only plugins with UpdateURI
+				}
+				if ( gitup_target_error( 'plugin', $plugin_path ) ) {
+					continue;
         }
         $latest_release = $this->get_latest_github_release($repo_url);
         if ($latest_release === 'N/A') {
@@ -736,11 +752,16 @@ if (!class_exists('GitUpUpdater')) {
             continue;
           }
           gitup_log('Update available for ' . $plugin_path . ' -> tag ' . $latest_release . ' package ' . $zip_url);
-          $transient->response[$plugin_path] = (object) [
-            'slug'        => $plugin_slug,
-            'new_version' => $latest_release,
-            'package'     => $zip_url,
-          ];
+					unset( $transient->no_update[ $plugin_path ] );
+					$transient->response[ $plugin_path ] = (object) array(
+						'plugin'      => $plugin_path,
+						'id'          => $repo_url,
+						'gitup_repo'  => $repo_url,
+						'url'         => $repo_url,
+						'slug'        => $plugin_slug,
+						'new_version' => $latest_release,
+						'package'     => $zip_url,
+					);
 					if ( plugin_basename( __DIR__ . '/index.php' ) === $plugin_path ) {
 						$transient->response[ $plugin_path ]->icons = array(
 							'svg' => plugin_dir_url( __FILE__ ) . 'assets/images/icon.svg',
@@ -762,6 +783,9 @@ if (!class_exists('GitUpUpdater')) {
      * @return mixed
      */
     public function plugin_info($res, $action, $args) {
+			if ( gitup_is_local_environment() ) {
+				return $res;
+			}
       if ($action !== 'plugin_information' || empty($args->slug)) {
         return $res;
       }
@@ -858,14 +882,29 @@ if (!class_exists('GitUpUpdater')) {
       if (!is_object($transient)) {
         $transient = new stdClass();
       }
+			$transient = gitup_filter_update_cache( $transient, 'theme' );
+			if ( gitup_is_local_environment() ) {
+				return $transient;
+			}
       if (!isset($transient->checked)) {
         return $transient;
       }
+			foreach ( array( 'rg_releases', 'gitup_repos' ) as $field ) {
+				if ( isset( $transient->$field ) && ! is_array( $transient->$field ) ) {
+					return $transient;
+				}
+			}
       $themes = wp_get_themes();
       foreach ($themes as $stylesheet => $theme) {
+				if ( gitup_has_foreign_update( $transient, 'theme', $stylesheet ) ) {
+					continue;
+				}
         $repo_url = gitup_get_theme_repo_url($theme);
         if ($repo_url === '') {
           continue;
+				}
+				if ( gitup_target_error( 'theme', $stylesheet ) ) {
+					continue;
         }
         $releases = $this->get_github_releases($repo_url, 10);
         if (!$releases || empty($releases[0]['tag_name'])) {
@@ -882,7 +921,9 @@ if (!class_exists('GitUpUpdater')) {
             continue;
           }
           gitup_log('Theme update available for ' . $stylesheet . ' -> tag ' . $latest_release . ' package ' . $zip_url);
+					unset( $transient->no_update[ $stylesheet ] );
           $transient->response[$stylesheet] = [
+            'gitup_repo'  => $repo_url,
             'theme'       => $stylesheet,
             'new_version' => $latest_release, // behåll originaltaggen i UI
             'package'     => $zip_url,
@@ -894,6 +935,7 @@ if (!class_exists('GitUpUpdater')) {
           $transient->rg_releases = [];
         }
         $transient->rg_releases[$stylesheet] = $releases;
+				$transient->gitup_repos[ $stylesheet ] = $repo_url;
       }
       return $transient;
     }
@@ -907,6 +949,9 @@ if (!class_exists('GitUpUpdater')) {
      * @return mixed
      */
     public function theme_info($res, $action, $args) {
+			if ( gitup_is_local_environment() ) {
+				return $res;
+			}
       if ($action !== 'theme_information' || empty($args->slug)) {
         return $res;
       }
@@ -1075,7 +1120,11 @@ if (!function_exists('gitup_mark_token_status')) {
  *    råka spara en JSON/HTML-sida som zip.
  *  - Returnerar en lokal temp-filväg som WP Upgrader sedan använder.
  */
-add_filter('upgrader_pre_download', function ($reply, $package, $upgrader) {
+add_filter('upgrader_pre_download', function ($reply, $package, $upgrader, $hook_extra = array()) {
+	$guard = gitup_guard_upgrader_target( $reply, $hook_extra );
+	if ( is_wp_error( $guard ) ) {
+	return $guard;
+	}
   if (false !== $reply) {
     return $reply;
   }
@@ -1122,7 +1171,7 @@ add_filter('upgrader_pre_download', function ($reply, $package, $upgrader) {
     );
   }
   return $tmp; // Låt upgradern använda vår nedladdade fil
-}, 10, 3);
+}, 10, 4);
 
 /**
  * upgrader_source_selection — välj rätt mapp som pluginrot
@@ -1140,7 +1189,10 @@ add_filter('upgrader_source_selection', function ($source, $remote_source, $upgr
   if (is_wp_error($source)) {
     return $source;
   }
-  gitup_log('source_selection: source=' . $source . ' remote_source=' . $remote_source . ' hook_extra=' . json_encode($hook_extra));
+	if ( ! gitup_owns_upgrader_operation( $hook_extra ) ) {
+			return $source;
+  }
+  gitup_log('source_selection: source=' . $source . ' remote_source=' . $remote_source);
 
   // === THEME handling: pick directory that contains a valid style.css (Theme Name header) ===
   if (isset($hook_extra['theme']) && $hook_extra['theme'] !== '') {
@@ -1285,6 +1337,9 @@ add_filter('upgrader_source_selection', function ($source, $remote_source, $upgr
 
 if (!function_exists('gitup_validate_theme_install_result')) {
   function gitup_validate_theme_install_result($result, $hook_extra) {
+	if ( ! gitup_owns_upgrader_operation( $hook_extra ) ) {
+			return $result;
+		}
     if (is_wp_error($result) || !is_array($result) || !isset($hook_extra['theme']) || $hook_extra['theme'] === '') {
       return $result;
     }
@@ -1309,9 +1364,11 @@ add_filter('upgrader_post_install', function ($response, $hook_extra, $result) {
 }, 5, 3);
 
 add_filter('upgrader_install_package_result', function ($result, $hook_extra) {
+	if ( ! gitup_owns_upgrader_operation( $hook_extra ) ) {
+		return $result;
+	}
   $result = gitup_validate_theme_install_result($result, $hook_extra);
   gitup_log_upgrader_result('install_package_result', $result);
-  gitup_log('install_package_result hook_extra=' . json_encode($hook_extra));
   return $result;
 }, 10, 2);
 
@@ -1319,6 +1376,9 @@ add_filter('upgrader_install_package_result', function ($result, $hook_extra) {
  * upgrader_post_install — logga vad som faktiskt kopierades vart
  */
 add_action('upgrader_post_install', function ($true, $hook_extra, $result) {
+	if ( ! gitup_owns_upgrader_operation( $hook_extra ) ) {
+		return $true;
+	}
   gitup_log('post_install: destination=' . ($result['destination'] ?? '') . ' source=' . ($result['source'] ?? ''));
   if (!empty($result['destination'])) {
     gitup_log_glob_contents('ls(destination)', $result['destination']);
@@ -1341,6 +1401,12 @@ add_filter('upgrader_package_options', function ($options) {
 
   // Gäller bara pluginuppdateringar där vi vet vilken plugin som uppdateras
   $hook_extra = isset($options['hook_extra']) && is_array($options['hook_extra']) ? $options['hook_extra'] : [];
+	if ( ! gitup_owns_upgrader_operation( $hook_extra ) ) {
+		return $options;
+	}
+	if ( ! empty( $hook_extra['gitup_install_from_url'] ) ) {
+		return $options;
+	}
   if (!empty($hook_extra['plugin'])) {
     $plugin_basename = $hook_extra['plugin']; // ex: gitup/index.php
     $expected_dir = gitup_get_plugin_directory($plugin_basename); // gitup

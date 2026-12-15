@@ -1,5 +1,5 @@
 # GitUp
-> **Version:** 2026.12.02.01
+> **Version:** 2026.12.15.01
 
 Hanterar automatiska uppdateringar för GitHub-hostade plugins och teman.
 
@@ -151,6 +151,12 @@ Loggen hittar du i `wp-content/debug.log`.
 - Updateringslogiken finns i `gitup-updater.php`.
 - Admin/UI i `options.php`.
 
+## Lokala utvecklingsinstallationer
+
+När WordPress anger miljötypen `local` hämtar GitUp inga automatiska uppdateringar och döljer egna uppdateringserbjudanden, även identifierade äldre cacheposter. Befintliga GitUp-hanterade komponenter får inte skrivas över i local. Explicit nyinstallation till en ledig mapp samt token- och repoinspektion kan fortfarande användas.
+
+Symlänkade GitUp-hanterade plugins och teman skyddas mot överskrivning i alla miljöer, även vid manuell uppdatering och när ett annat paket används. Andra leverantörers paket, destinationspolicy och cacheposter ändras inte. En operation stoppas dock om delad staging eller temporär backup kan nå ett känt GitUp-mål via en länk eller överlappande sökväg; detta gäller även en främmande installation utan GitUp-markör. Markerade egna cacheposter kan identifieras även när huvudfilen saknas. För en välformad äldre pluginpost kan ett saknat obligatoriskt pluginfält kompletteras från den validerade cachenyckeln utan att posten därmed räknas som GitUp-ägd eller ger nya token-/paketrättigheter. Omarkerad proveniens utan läsbar header förblir tvetydig och raderas inte blint. Inget generellt `.git`-förbud införs: en vanlig checkout i produktion kan fortfarande uppdateras. Säkerhetskopiera lokala ändringar före uppdatering utanför local.
+
 ## Kända Begränsningar
 
 - Kräver att plugins och teman deklarerar `UpdateURI` i pluginets huvudfil respektive temats `style.css`.
@@ -165,6 +171,17 @@ Loggen hittar du i `wp-content/debug.log`.
 - Överväg att begränsa GitHub-anrop till explicita uppdateringsflöden och andra mindre prestandaförbättringar i admin.
 
 ## Changelog
+
+### 2026.12.15.01
+
+- Kända mål från validerad cache skyddas även när huvudfilen saknas, vid slutliga destinations- och aliaskollisioner. Numeriska temanycklar och motsvarande cachefält hanteras i skyddskontrollen. Cachebevis används enbart för att neka osäkra filändringar, inte för att ge paket- eller tokenrättigheter. Vid oklar ägare bevaras posten; ett saknat obligatoriskt pluginfält kan kompletteras separat utan att ägandet ändras.
+- Automatiska GitHub-uppdateringskontroller och egna erbjudanden stängs av när WordPress anger miljötypen `local`. Identifierade egna importerade cacheposter filtreras även vid läsning; andra leverantörers poster bevaras.
+- Befintliga GitUp-hanterade mål skyddas mot överskrivning i local. Symlänkade mål, föräldrasökvägar och länkar inne i komponentträdet kontrolleras inför mutation i alla miljöer, även vid manuell/bulk-uppdatering och alternativ paketväg. Nyinstallation till ledigt mål samt explicit token- och repoinspektion kan fortsatt användas.
+- Egna pluginposter får korrekt `plugin`-basename och Core-metadata, även när identifierade äldre cacheposter läses. Temaformat och GitUps logga bevaras. Käll-/destinationshooks avgränsas till GitUp-operationer och slutdestination, backupkälla och backupdestination kontrolleras före filändring. Stagingområdet kontrolleras före Cores uppackning och rensning.
+- Råa upgrader-extrafält och paketoptionsdata dumpas inte längre i debugloggen. API-, TLS-, redirect-, paket-/ZIP-, capability- och nonce-skydd är bevarade. Inga nya runtimeberoenden eller databasmigreringar.
+- Inget generellt `.git`-förbud införs. Vanliga Git-checkouts utanför local kan fortfarande uppdateras; säkerhetskopiera egna ändringar. Filsystemskontroller är inte atomiska mot en annan process som samtidigt kan ändra målet.
+- Isolerade syntetiska enhetstester täcker skyddskontrakten. De verifierar inte en full uppgraderingskedja eller beteendet på kundsajter. Full WCAG 2.2 AA-granskning är inte genomförd.
+- Ta aktuell återställbar backup före installation. Återställ vid behov pluginfiler från `2026.12.02.01` utan avinstallation så att inställningar bevaras. Den versionen behåller API-skydden men saknar de nya local-/symlänksspärrarna; pausa därför GitUp-uppdateringsförsök i utvecklingsmiljön vid återställning.
 
 ### 2026.12.02.01
 

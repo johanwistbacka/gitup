@@ -42,7 +42,7 @@ final class GitupThemeUpgradeHooksTest extends GitupTestCase
             trailingslashit($source),
             $sourceBase,
             new stdClass(),
-            ['theme' => 'uppdateringstest']
+            ['gitup_package' => true, 'theme' => 'uppdateringstest']
         );
 
         $expected = trailingslashit($sourceBase . '/uppdateringstest');
@@ -55,7 +55,7 @@ final class GitupThemeUpgradeHooksTest extends GitupTestCase
     {
         $options = apply_filters('upgrader_package_options', [
             'destination' => '/placeholder',
-            'hook_extra' => ['theme' => 'uppdateringstest'],
+            'hook_extra' => ['gitup_package' => true, 'theme' => 'uppdateringstest'],
             'clear_destination' => false,
             'abort_if_destination_exists' => true,
         ]);
@@ -73,7 +73,7 @@ final class GitupThemeUpgradeHooksTest extends GitupTestCase
             $base = $this->makeTempDir('canonical-name');
             $source = $base . '/' . ((string) $stylesheet !== 'expected' ? 'repo-2.0' : 'Expected');
             $this->writeTheme($source);
-            $result = apply_filters('upgrader_source_selection', $source, $base, new stdClass(), ['theme' => $stylesheet]);
+            $result = apply_filters('upgrader_source_selection', $source, $base, new stdClass(), ['gitup_package' => true, 'theme' => $stylesheet]);
             $this->assertSame($base . '/' . $stylesheet . '/', $result);
             $this->assertFileExists($result . 'style.css');
         }
@@ -84,7 +84,7 @@ final class GitupThemeUpgradeHooksTest extends GitupTestCase
         $result = apply_filters('upgrader_install_package_result', [
             'destination' => $GLOBALS['gitup_test_theme_root'] . '/uppdateringstest/',
             'destination_name' => '',
-        ], ['theme' => 'uppdateringstest']);
+        ], ['gitup_package' => true, 'theme' => 'uppdateringstest']);
 
         $this->assertTrue(is_wp_error($result));
         $this->assertSame('gitup_theme_destination_mismatch', $result->get_error_code());
@@ -106,7 +106,7 @@ final class GitupThemeUpgradeHooksTest extends GitupTestCase
                 }
             }
 
-            $result = apply_filters('upgrader_source_selection', $source, $source, new stdClass(), ['theme' => 'expected']);
+            $result = apply_filters('upgrader_source_selection', $source, $source, new stdClass(), ['gitup_package' => true, 'theme' => 'expected']);
             $this->assertTrue(is_wp_error($result), $blocker);
             $this->assertSame('gitup_theme_source_collision', $result->get_error_code());
             $this->assertFileExists($source . '/victim/style.css');
@@ -118,7 +118,7 @@ final class GitupThemeUpgradeHooksTest extends GitupTestCase
         $source = $this->makeTempDir('ambiguous');
         $this->writeTheme($source . '/first');
         $this->writeTheme($source . '/second');
-        $result = apply_filters('upgrader_source_selection', $source, $source, new stdClass(), ['theme' => 'expected']);
+        $result = apply_filters('upgrader_source_selection', $source, $source, new stdClass(), ['gitup_package' => true, 'theme' => 'expected']);
         $this->assertTrue(is_wp_error($result));
 
         $this->writeTheme($source . '/one/expected');
@@ -127,7 +127,7 @@ final class GitupThemeUpgradeHooksTest extends GitupTestCase
         $this->assertSame('gitup_ambiguous_theme_source', $result->get_error_code());
 
         $empty = $this->makeTempDir('invalid');
-        $result = apply_filters('upgrader_source_selection', $empty, $empty, new stdClass(), ['theme' => 'expected']);
+        $result = apply_filters('upgrader_source_selection', $empty, $empty, new stdClass(), ['gitup_package' => true, 'theme' => 'expected']);
         $this->assertTrue(is_wp_error($result));
     }
 
@@ -135,20 +135,20 @@ final class GitupThemeUpgradeHooksTest extends GitupTestCase
     {
         $custom = $this->makeTempDir('custom-theme-root');
         $GLOBALS['gitup_test_theme_roots']['expected'] = $custom;
-        $options = ['destination' => '/placeholder', 'hook_extra' => ['theme' => 'expected']];
+        $options = ['destination' => '/placeholder', 'hook_extra' => ['gitup_package' => true, 'theme' => 'expected']];
         $this->assertSame($custom, apply_filters('upgrader_package_options', $options)['destination']);
         $filter = gitup_build_theme_package_options_filter('expected');
         $this->assertSame($custom, $filter($options)['destination']);
         $result = ['destination' => $custom . '/expected/', 'destination_name' => 'expected'];
-        $this->assertSame($result, gitup_validate_theme_install_result($result, ['theme' => 'expected']));
+        $this->assertSame($result, gitup_validate_theme_install_result($result, ['gitup_package' => true, 'theme' => 'expected']));
     }
 
     public function test_source_selection_preserves_errors_and_rejects_unsafe_identities(): void
     {
         $error = new WP_Error('earlier_error', 'Earlier failure');
-        $this->assertSame($error, apply_filters('upgrader_source_selection', $error, '', new stdClass(), ['theme' => 'expected']));
+        $this->assertSame($error, apply_filters('upgrader_source_selection', $error, '', new stdClass(), ['gitup_package' => true, 'theme' => 'expected']));
         foreach (['../victim', '/victim', 'victim/', 'dir/victim', 'dir\\victim', '.', '..', ' expected', "expected\0"] as $stylesheet) {
-            $result = apply_filters('upgrader_source_selection', '/unused', '/unused', new stdClass(), ['theme' => $stylesheet]);
+            $result = apply_filters('upgrader_source_selection', '/unused', '/unused', new stdClass(), ['gitup_package' => true, 'theme' => $stylesheet]);
             $this->assertTrue(is_wp_error($result));
             $this->assertSame('gitup_invalid_theme_stylesheet', $result->get_error_code());
         }
@@ -160,7 +160,7 @@ final class GitupThemeUpgradeHooksTest extends GitupTestCase
         $outside = $this->makeTempDir('outside');
         $this->writeTheme($outside . '/expected');
         symlink($outside . '/expected', $source . '/expected');
-        $result = apply_filters('upgrader_source_selection', $source, $source, new stdClass(), ['theme' => 'expected']);
+        $result = apply_filters('upgrader_source_selection', $source, $source, new stdClass(), ['gitup_package' => true, 'theme' => 'expected']);
         $this->assertTrue(is_wp_error($result));
         $this->assertFileExists($outside . '/expected/style.css');
     }
@@ -171,17 +171,17 @@ final class GitupThemeUpgradeHooksTest extends GitupTestCase
             'destination' => $GLOBALS['gitup_test_theme_root'] . '/expected/',
             'destination_name' => 'expected',
         ];
-        $this->assertTrue(apply_filters('upgrader_post_install', true, ['theme' => 'expected'], $valid));
-        $this->assertSame($valid, apply_filters('upgrader_install_package_result', $valid, ['theme' => 'expected']));
+        $this->assertTrue(apply_filters('upgrader_post_install', true, ['gitup_package' => true, 'theme' => 'expected'], $valid));
+        $this->assertSame($valid, apply_filters('upgrader_install_package_result', $valid, ['gitup_package' => true, 'theme' => 'expected']));
         foreach ([
             ['destination' => $GLOBALS['gitup_test_theme_root'] . '/victim/', 'destination_name' => 'expected'],
             ['destination' => $valid['destination'], 'destination_name' => 'victim'],
         ] as $invalid) {
-            $this->assertTrue(is_wp_error(apply_filters('upgrader_post_install', true, ['theme' => 'expected'], $invalid)));
-            $this->assertTrue(is_wp_error(apply_filters('upgrader_install_package_result', $invalid, ['theme' => 'expected'])));
+            $this->assertTrue(is_wp_error(apply_filters('upgrader_post_install', true, ['gitup_package' => true, 'theme' => 'expected'], $invalid)));
+            $this->assertTrue(is_wp_error(apply_filters('upgrader_install_package_result', $invalid, ['gitup_package' => true, 'theme' => 'expected'])));
         }
         $error = new WP_Error('earlier_error', 'Earlier failure');
-        $this->assertSame($error, apply_filters('upgrader_post_install', $error, ['theme' => 'expected'], $valid));
+        $this->assertSame($error, apply_filters('upgrader_post_install', $error, ['gitup_package' => true, 'theme' => 'expected'], $valid));
     }
 
     private function makeTempDir(string $suffix): string
